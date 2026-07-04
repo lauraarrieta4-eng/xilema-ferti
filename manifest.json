@@ -1,0 +1,18 @@
+{
+  "name": "Xilema Ferti",
+  "short_name": "Xilema Ferti",
+  "description": "Calculadora de dosificación de fertilizantes: convierte el grado garantizado a nutriente real y calcula gramos por litro.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#173404",
+  "theme_color": "#173404",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

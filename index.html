@@ -1,0 +1,1846 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Xilema Ferti · Calculadora de dosificación</title>
+
+<!-- PWA: se puede "instalar" en el celular y abrirse a pantalla completa -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#173404">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Xilema Ferti">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --verde-negro:#0d2003;
+  --verde-oscuro:#173404;
+  --verde-medio:#27500A;
+  --verde-medio-2:#335e12;
+  --rosa:#E04891;
+  --rosa-suave:#f2a8c8;
+  --lila:#E1B7ED;
+  --lima:#B9DE51;
+  --papel:#f4f2e9;
+  --papel-atenuado:#cfd4bd;
+  --texto:#f4f2e9;
+  --texto-atenuado:#b9c4a8;
+  --borde:#3d5c1c;
+  --radius:14px;
+  --sombra: 0 12px 28px -12px rgba(0,0,0,0.55);
+}
+
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:
+    radial-gradient(1100px 600px at 85% -10%, rgba(224,72,145,0.14), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, rgba(185,222,81,0.10), transparent 55%),
+    var(--verde-oscuro);
+  color:var(--texto);
+  font-family:'Work Sans', sans-serif;
+  min-height:100vh;
+  line-height:1.5;
+}
+
+::selection{background:var(--rosa); color:var(--verde-negro);}
+
+button{font-family:inherit;}
+
+a{color:var(--lima);}
+
+/* ---------- layout ---------- */
+.wrap{
+  max-width:1080px;
+  margin:0 auto;
+  padding:calc(36px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(80px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));
+}
+
+header.top{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-end;
+  justify-content:space-between;
+  gap:18px;
+  margin-bottom:34px;
+  border-bottom:1px solid var(--borde);
+  padding-bottom:24px;
+}
+
+.brand{
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+
+.brand .mark{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  letter-spacing:0.16em;
+  text-transform:uppercase;
+  color:var(--lima);
+}
+
+.brand .mark svg{flex-shrink:0;}
+
+h1{
+  font-family:'Fraunces', serif;
+  font-optical-sizing:auto;
+  font-weight:600;
+  font-size:clamp(28px, 4vw, 40px);
+  margin:0;
+  color:var(--papel);
+  letter-spacing:-0.01em;
+}
+
+.brand .sub{
+  color:var(--texto-atenuado);
+  font-size:14.5px;
+  max-width:520px;
+}
+
+.factors{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  color:var(--texto-atenuado);
+  background:rgba(255,255,255,0.04);
+  border:1px solid var(--borde);
+  border-radius:10px;
+  padding:12px 14px;
+  line-height:1.7;
+  white-space:nowrap;
+}
+.factors b{color:var(--lila); font-weight:500;}
+
+.install-banner{
+  display:none;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  flex-wrap:wrap;
+  background:linear-gradient(135deg, rgba(224,72,145,0.14), rgba(185,222,81,0.08));
+  border:1px solid var(--borde);
+  border-radius:12px;
+  padding:14px 18px;
+  margin-bottom:24px;
+}
+.install-banner.show{display:flex;}
+.install-banner .txt{font-size:13.5px; color:var(--papel);}
+.install-banner .txt b{color:var(--lima);}
+.install-banner .acciones{display:flex; gap:8px; flex-wrap:wrap;}
+.install-steps{
+  display:none;
+  margin-top:10px;
+  padding-top:10px;
+  border-top:1px dashed var(--borde);
+  font-size:12.5px;
+  color:var(--texto-atenuado);
+  line-height:1.6;
+  flex-basis:100%;
+}
+.install-steps.show{display:block;}
+.install-steps b{color:var(--lila);}
+
+nav.tabs{
+  display:flex;
+  gap:6px;
+  margin-bottom:28px;
+  flex-wrap:wrap;
+}
+nav.tabs button{
+  background:transparent;
+  border:1px solid var(--borde);
+  color:var(--texto-atenuado);
+  padding:10px 18px;
+  border-radius:999px;
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  transition:all .15s ease;
+}
+nav.tabs button:hover{color:var(--papel); border-color:var(--lima);}
+nav.tabs button.active{
+  background:var(--rosa);
+  border-color:var(--rosa);
+  color:var(--verde-negro);
+  font-weight:600;
+}
+nav.tabs button:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible{
+  outline:2px solid var(--lima);
+  outline-offset:2px;
+}
+
+section.panel{display:none;}
+section.panel.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+.grid-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:24px;
+}
+@media (max-width:840px){ .grid-2{grid-template-columns:1fr;} }
+
+.card{
+  background:rgba(255,255,255,0.035);
+  border:1px solid var(--borde);
+  border-radius:var(--radius);
+  padding:22px;
+}
+
+.card h2{
+  font-family:'Fraunces', serif;
+  font-weight:600;
+  font-size:20px;
+  margin:0 0 4px;
+  color:var(--papel);
+}
+.card .hint{
+  color:var(--texto-atenuado);
+  font-size:13px;
+  margin:0 0 18px;
+}
+
+label{
+  display:block;
+  font-size:12.5px;
+  color:var(--texto-atenuado);
+  margin-bottom:6px;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+}
+
+input[type=text], input[type=number], select{
+  width:100%;
+  background:rgba(0,0,0,0.22);
+  border:1px solid var(--borde);
+  color:var(--papel);
+  padding:10px 12px;
+  border-radius:8px;
+  font-size:14.5px;
+  font-family:'IBM Plex Mono', monospace;
+}
+input::placeholder{color:#7d8a6a;}
+
+.field{margin-bottom:14px;}
+.row-3{display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px;}
+.row-2{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+@media (max-width:520px){ .row-3{grid-template-columns:1fr 1fr;} }
+
+.toggle-line{
+  display:flex; align-items:center; gap:10px;
+  margin-bottom:16px;
+  font-size:13px;
+  color:var(--texto-atenuado);
+}
+.toggle-line select{width:auto; flex:none;}
+
+details{
+  margin:6px 0 16px;
+  border:1px dashed var(--borde);
+  border-radius:8px;
+  padding:2px 12px;
+}
+details summary{
+  cursor:pointer;
+  padding:10px 0;
+  font-size:13px;
+  color:var(--lila);
+  list-style:none;
+}
+details summary::-webkit-details-marker{display:none;}
+details summary:before{content:"+ "; color:var(--lima);}
+details[open] summary:before{content:"– ";}
+details[open] summary{color:var(--lima);}
+
+.btn{
+  background:var(--rosa);
+  color:var(--verde-negro);
+  border:none;
+  padding:11px 20px;
+  border-radius:8px;
+  font-weight:600;
+  font-size:14px;
+  cursor:pointer;
+  transition:transform .1s ease, filter .15s ease;
+}
+.btn:hover{filter:brightness(1.08);}
+.btn:active{transform:scale(0.98);}
+.btn.ghost{
+  background:transparent;
+  color:var(--texto-atenuado);
+  border:1px solid var(--borde);
+}
+.btn.ghost:hover{color:var(--rosa-suave); border-color:var(--rosa);}
+.btn.block{width:100%;}
+.btn.small{padding:6px 12px; font-size:12.5px;}
+
+/* ---------- etiqueta / signature element ---------- */
+.label-card{
+  position:relative;
+  border:1px solid var(--borde);
+  border-radius:12px;
+  overflow:hidden;
+  background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.015));
+  margin-bottom:14px;
+}
+.label-card .label-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 16px 10px;
+  border-bottom:1px solid var(--borde);
+}
+.label-card .label-head h3{
+  margin:0;
+  font-family:'Fraunces', serif;
+  font-size:17px;
+  color:var(--papel);
+  font-weight:600;
+}
+.label-split{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:stretch;
+}
+.label-col{
+  padding:14px 16px;
+}
+.label-col.garantizado{background:rgba(0,0,0,0.18);}
+.label-col.real{background:rgba(185,222,81,0.06);}
+.label-eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:10.5px;
+  letter-spacing:0.12em;
+  text-transform:uppercase;
+  color:var(--texto-atenuado);
+  margin-bottom:8px;
+  display:block;
+}
+.label-col.real .label-eyebrow{color:var(--lima);}
+.npk-row{
+  display:flex;
+  justify-content:space-between;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:13.5px;
+  padding:2px 0;
+}
+.npk-row .val{color:var(--papel); font-weight:600;}
+.label-col.real .npk-row .val{color:var(--lima);}
+.arrow-mid{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 6px;
+  color:var(--rosa);
+  font-size:18px;
+}
+.micro-line{
+  padding:8px 16px 12px;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12px;
+  color:var(--texto-atenuado);
+  border-top:1px dashed var(--borde);
+  grid-column:1 / -1;
+}
+.micro-line b{color:var(--lila); font-weight:500;}
+
+.label-actions{
+  display:flex; justify-content:flex-end; gap:8px;
+  padding:8px 14px 14px;
+}
+
+.empty{
+  color:var(--texto-atenuado);
+  font-size:13.5px;
+  border:1px dashed var(--borde);
+  border-radius:10px;
+  padding:20px;
+  text-align:center;
+}
+
+/* ---------- calculadora ---------- */
+.result-hero{
+  display:flex;
+  align-items:baseline;
+  gap:14px;
+  flex-wrap:wrap;
+  border-bottom:1px solid var(--borde);
+  padding-bottom:18px;
+  margin-bottom:18px;
+}
+.result-hero .num{
+  font-family:'Fraunces', serif;
+  font-size:56px;
+  font-weight:700;
+  color:var(--lima);
+  line-height:1;
+}
+.result-hero .num small{
+  font-family:'Work Sans', sans-serif;
+  font-size:18px;
+  font-weight:500;
+  color:var(--texto-atenuado);
+  margin-left:4px;
+}
+.result-hero .desc{color:var(--texto-atenuado); font-size:13.5px; max-width:360px;}
+
+.table-nut{width:100%; border-collapse:collapse; font-size:13.5px;}
+.table-nut th{
+  text-align:left;
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px;
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+  color:var(--texto-atenuado);
+  padding:8px 10px;
+  border-bottom:1px solid var(--borde);
+}
+.table-nut td{
+  padding:9px 10px;
+  border-bottom:1px solid rgba(255,255,255,0.05);
+  font-family:'IBM Plex Mono', monospace;
+}
+.table-nut tr:last-child td{border-bottom:none;}
+.badge{
+  display:inline-block;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:600;
+  font-family:'Work Sans', sans-serif;
+}
+.badge.ok{background:rgba(185,222,81,0.18); color:var(--lima);}
+.badge.alto{background:rgba(224,72,145,0.2); color:var(--rosa-suave);}
+.badge.bajo{background:rgba(225,183,237,0.16); color:var(--lila);}
+.badge.na{background:rgba(255,255,255,0.06); color:var(--texto-atenuado);}
+
+.bar-track{
+  width:100%; height:6px; border-radius:4px;
+  background:rgba(255,255,255,0.08);
+  overflow:hidden;
+  margin-top:4px;
+}
+.bar-fill{height:100%; background:var(--lima); border-radius:4px;}
+.bar-fill.alto{background:var(--rosa);}
+.bar-fill.bajo{background:var(--lila);}
+
+.badge-origen{
+  display:inline-block;
+  margin-left:10px;
+  padding:2px 9px;
+  border-radius:999px;
+  font-size:10.5px;
+  font-weight:600;
+  text-transform:uppercase;
+  letter-spacing:0.04em;
+  vertical-align:middle;
+}
+.badge-origen.organico{background:rgba(185,222,81,0.18); color:var(--lima);}
+.badge-origen.mineral{background:rgba(225,183,237,0.16); color:var(--lila);}
+
+.hint-organico{
+  display:none;
+  background:rgba(185,222,81,0.08);
+  border:1px solid rgba(185,222,81,0.35);
+  color:var(--texto);
+  padding:10px 12px;
+  border-radius:8px;
+  font-size:12.5px;
+  margin:-4px 0 14px;
+  line-height:1.5;
+}
+.hint-organico.show{display:block;}
+
+.combo-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  border:1px solid var(--borde);
+  border-radius:10px;
+  padding:12px 14px;
+  margin-bottom:10px;
+  background:rgba(255,255,255,0.03);
+}
+.combo-item .nombre{font-weight:600; color:var(--papel); font-size:14px;}
+.combo-item .motivo{font-size:12px; color:var(--texto-atenuado); margin-top:2px;}
+.combo-item .gramos{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:18px;
+  font-weight:700;
+  color:var(--lima);
+  white-space:nowrap;
+}
+.combo-item .gramos small{font-size:11px; font-weight:500; color:var(--texto-atenuado); margin-left:3px;}
+
+.msg-warn{
+  background:rgba(224,72,145,0.12);
+  border:1px solid rgba(224,72,145,0.4);
+  color:var(--rosa-suave);
+  padding:12px 14px;
+  border-radius:8px;
+  font-size:13.5px;
+  margin-bottom:16px;
+}
+
+.consejo-text{
+  margin-top:16px;
+  border-top:1px solid var(--borde);
+  padding-top:16px;
+  font-size:14.5px;
+  line-height:1.65;
+  color:var(--papel);
+}
+.consejo-text p{margin:0 0 12px;}
+.consejo-text strong{color:var(--lima);}
+.consejo-loading{
+  margin-top:14px;
+  color:var(--texto-atenuado);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12.5px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.consejo-loading .dot{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--lima);
+  animation:pulse 1s infinite ease-in-out;
+}
+@keyframes pulse{0%,100%{opacity:0.3;} 50%{opacity:1;}}
+.consejo-error{
+  margin-top:14px;
+  background:rgba(224,72,145,0.12);
+  border:1px solid rgba(224,72,145,0.4);
+  color:var(--rosa-suave);
+  padding:12px 14px;
+  border-radius:8px;
+  font-size:13.5px;
+}
+
+footer.foot{
+  margin-top:50px;
+  padding-top:20px;
+  border-top:1px solid var(--borde);
+  color:var(--texto-atenuado);
+  font-size:12px;
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+.loading-line{
+  color:var(--texto-atenuado);
+  font-family:'IBM Plex Mono', monospace;
+  font-size:12.5px;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 22V13M12 13C12 8 8 4 3 4C3 9 7 13 12 13ZM12 13C12 8 16 4 21 4C21 9 17 13 12 13Z" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Xilema · dosificación
+      </div>
+      <h1>Xilema Ferti</h1>
+      <div class="sub">Cargá el régimen de tu especie y el grado garantizado de tu fertilizante. La app convierte el grado a nutriente real y te dice cuántos gramos disolver.</div>
+    </div>
+    <div class="factors">
+      P₂O₅ → P  ×<b>0.4364</b><br>
+      K₂O → K  ×<b>0.8301</b>
+    </div>
+  </header>
+
+  <div class="install-banner" id="install-banner">
+    <div class="txt">📱 <b>Instalá Xilema Ferti</b> en la pantalla de inicio de tu celular, se abre como una app.
+      <div class="install-steps" id="install-steps-ios">
+        En iPhone: tocá el ícono de <b>Compartir</b> (el cuadrado con la flecha hacia arriba) en Safari, después <b>"Agregar a inicio"</b>.
+      </div>
+    </div>
+    <div class="acciones">
+      <button class="btn small" id="btn-instalar" style="display:none;">Instalar</button>
+      <button class="btn ghost small" id="btn-instalar-ios" style="display:none;">Cómo instalar (iPhone)</button>
+      <button class="btn ghost small" id="btn-cerrar-banner">Ahora no</button>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="fert">Fertilizantes</button>
+    <button class="tab-btn" data-tab="reg">Regímenes</button>
+    <button class="tab-btn" data-tab="calc">Calculadora</button>
+    <button class="tab-btn" data-tab="mezcla">Mezcla</button>
+  </nav>
+
+  <!-- ================= FERTILIZANTES ================= -->
+  <section class="panel active" id="panel-fert">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Nuevo fertilizante</h2>
+        <p class="hint">Cargá el grado garantizado tal cual figura en la bolsa/envase (N - P₂O₅ - K₂O). La app calcula el equivalente real.</p>
+
+        <div class="field">
+          <label>Nombre comercial</label>
+          <input type="text" id="f-nombre" placeholder="Ej: Triple 15, Nitrofoska, Guano soluble">
+        </div>
+
+        <div class="row-2 field">
+          <div>
+            <label>Origen</label>
+            <select id="f-origen">
+              <option value="mineral">Mineral / sintético</option>
+              <option value="organico">Orgánico</option>
+            </select>
+          </div>
+          <div>
+            <label>Base declarada de P y K</label>
+            <select id="f-basis">
+              <option value="oxido">Óxido (P₂O₅ / K₂O)</option>
+              <option value="elemental">Elemental (P / K puro)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="hint-organico" id="f-hint-organico">
+          Revisá la etiqueta: muchos orgánicos (guano, harina de hueso, humus) ya declaran P y K en forma elemental, no en óxido — elegí bien la base de arriba. Además, si es un producto <b>sólido de liberación lenta</b> (no soluble en agua), esta calculadora no te sirve tal cual: está pensada para fertirriego con productos solubles. En ese caso conviene expresar la dosis en gramos por planta o por m², no por litro.
+        </div>
+
+        <div class="row-3 field">
+          <div>
+            <label>N %</label>
+            <input type="number" id="f-n" step="0.01" placeholder="15">
+          </div>
+          <div>
+            <label id="lbl-f-p">P₂O₅ %</label>
+            <input type="number" id="f-p2o5" step="0.01" placeholder="30">
+          </div>
+          <div>
+            <label id="lbl-f-k">K₂O %</label>
+            <input type="number" id="f-k2o" step="0.01" placeholder="15">
+          </div>
+        </div>
+
+        <details open>
+          <summary>Secundarios — Ca, Mg, S (opcional, según base declarada arriba)</summary>
+          <div class="row-3 field" style="margin-top:10px;">
+            <div><label id="lbl-f-ca">Ca %</label><input type="number" id="f-ca" step="0.01" placeholder="0"></div>
+            <div><label id="lbl-f-mg">Mg %</label><input type="number" id="f-mg" step="0.01" placeholder="0"></div>
+            <div><label id="lbl-f-s">S %</label><input type="number" id="f-s" step="0.01" placeholder="0"></div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Micronutrientes (opcional, % elemental)</summary>
+          <div class="row-3 field" style="margin-top:10px;">
+            <div><label>Fe %</label><input type="number" id="f-fe" step="0.001" placeholder="0"></div>
+            <div><label>Mn %</label><input type="number" id="f-mn" step="0.001" placeholder="0"></div>
+            <div><label>Zn %</label><input type="number" id="f-zn" step="0.001" placeholder="0"></div>
+          </div>
+          <div class="row-3 field">
+            <div><label>Cu %</label><input type="number" id="f-cu" step="0.001" placeholder="0"></div>
+            <div><label>B %</label><input type="number" id="f-b" step="0.001" placeholder="0"></div>
+            <div><label>Mo %</label><input type="number" id="f-mo" step="0.001" placeholder="0"></div>
+          </div>
+        </details>
+
+        <button class="btn block" id="btn-add-fert">Guardar fertilizante</button>
+      </div>
+
+      <div class="card">
+        <h2>Guardados</h2>
+        <p class="hint">Grado garantizado (declarado) convertido a nutriente real.</p>
+        <div id="loading-fert" class="loading-line">Cargando fertilizantes guardados…</div>
+        <div id="lista-fert"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= REGIMENES ================= -->
+  <section class="panel" id="panel-reg">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Nuevo régimen</h2>
+        <p class="hint">Definí cuánto necesita la especie por litro de solución (ppm = mg/L).</p>
+
+        <div class="field">
+          <label>Especie / etapa</label>
+          <input type="text" id="r-nombre" placeholder="Ej: Lavanda angustifolia · floración">
+        </div>
+
+        <div class="toggle-line">
+          Los valores de P y K que voy a cargar están en:
+          <select id="r-basis">
+            <option value="oxido">Óxido (P₂O₅ / K₂O)</option>
+            <option value="elemental">Elemental (P / K puro)</option>
+          </select>
+        </div>
+
+        <div class="row-3 field">
+          <div>
+            <label>N (ppm)</label>
+            <input type="number" id="r-n" step="1" placeholder="150">
+          </div>
+          <div>
+            <label id="lbl-r-p">P₂O₅ (ppm)</label>
+            <input type="number" id="r-p" step="1" placeholder="60">
+          </div>
+          <div>
+            <label id="lbl-r-k">K₂O (ppm)</label>
+            <input type="number" id="r-k" step="1" placeholder="200">
+          </div>
+        </div>
+
+        <details open>
+          <summary>Secundarios objetivo — Ca, Mg, S (opcional, ppm elemental)</summary>
+          <div class="row-3 field" style="margin-top:10px;">
+            <div><label>Ca</label><input type="number" id="r-ca" step="1" placeholder="150"></div>
+            <div><label>Mg</label><input type="number" id="r-mg" step="1" placeholder="50"></div>
+            <div><label>S</label><input type="number" id="r-s" step="1" placeholder="0"></div>
+          </div>
+        </details>
+
+        <details>
+          <summary>Micronutrientes objetivo (opcional, ppm elemental)</summary>
+          <div class="row-3 field" style="margin-top:10px;">
+            <div><label>Fe</label><input type="number" id="r-fe" step="0.01" placeholder="0"></div>
+            <div><label>Mn</label><input type="number" id="r-mn" step="0.01" placeholder="0"></div>
+            <div><label>Zn</label><input type="number" id="r-zn" step="0.01" placeholder="0"></div>
+          </div>
+          <div class="row-3 field">
+            <div><label>Cu</label><input type="number" id="r-cu" step="0.01" placeholder="0"></div>
+            <div><label>B</label><input type="number" id="r-b" step="0.01" placeholder="0"></div>
+            <div><label>Mo</label><input type="number" id="r-mo" step="0.01" placeholder="0"></div>
+          </div>
+        </details>
+
+        <button class="btn block" id="btn-add-reg">Guardar régimen</button>
+      </div>
+
+      <div class="card">
+        <h2>Guardados</h2>
+        <p class="hint">Siempre almacenados internamente en valores elementales reales.</p>
+        <div id="loading-reg" class="loading-line">Cargando regímenes guardados…</div>
+        <div id="lista-reg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= CALCULADORA ================= -->
+  <section class="panel" id="panel-calc">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Preparar solución</h2>
+        <p class="hint">Elegí régimen, fertilizante, litros a preparar y qué nutriente usar como referencia de cálculo.</p>
+
+        <div class="field">
+          <label>Régimen</label>
+          <select id="c-reg"></select>
+        </div>
+        <div class="field">
+          <label>Fertilizante</label>
+          <select id="c-fert"></select>
+        </div>
+        <div class="row-2 field">
+          <div>
+            <label>Litros a preparar</label>
+            <input type="number" id="c-litros" step="0.1" placeholder="10">
+          </div>
+          <div>
+            <label>Nutriente de referencia</label>
+            <select id="c-ref">
+              <option value="N">Nitrógeno (N)</option>
+              <option value="P">Fósforo (P)</option>
+              <option value="K">Potasio (K)</option>
+            </select>
+          </div>
+        </div>
+
+        <button class="btn block" id="btn-calc">Calcular dosis</button>
+      </div>
+
+      <div class="card" id="card-resultado">
+        <h2>Resultado</h2>
+        <p class="hint">Se muestra la cantidad a disolver y cómo queda cada nutriente respecto del objetivo.</p>
+        <div id="resultado-body">
+          <div class="empty">Completá los datos y presioná «Calcular dosis».</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="card-consejero" style="margin-top:24px;">
+      <h2>Consejero de fertilización</h2>
+      <p class="hint">Analiza el resultado del cálculo y sugiere qué fertilizante complementario conseguir para cubrir lo que te quede corto. Sugerencia orientativa, no reemplaza el criterio de un agrónomo.</p>
+
+      <details id="ia-config-block">
+        <summary>Configurar mi propia IA (para cuando compartís la app)</summary>
+        <p class="hint" style="margin-top:10px;">Tu clave se guarda únicamente en este navegador — nunca se sube a ningún servidor ni queda grabada en el archivo. Si no configurás nada acá, el consejero va a intentar usar la conexión que ya trae Claude, pero eso solo funciona si abrís la app dentro de claude.ai.</p>
+        <div class="row-2 field">
+          <div>
+            <label>Proveedor</label>
+            <select id="ia-proveedor">
+              <option value="anthropic">Anthropic (Claude)</option>
+              <option value="openai">OpenAI (GPT)</option>
+              <option value="gemini">Google (Gemini)</option>
+            </select>
+          </div>
+          <div>
+            <label>Clave de API</label>
+            <input type="password" id="ia-key" placeholder="Pegá tu clave acá">
+          </div>
+        </div>
+        <div class="field">
+          <label>Modelo (opcional — vacío usa el recomendado)</label>
+          <input type="text" id="ia-modelo" placeholder="ej: claude-sonnet-5">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn small" id="btn-guardar-ia">Guardar clave</button>
+          <button class="btn ghost small" id="btn-borrar-ia">Borrar clave guardada</button>
+        </div>
+        <div id="ia-status" style="margin-top:10px; font-size:12.5px; color:var(--texto-atenuado);"></div>
+      </details>
+
+      <button class="btn ghost" id="btn-consejo" disabled style="margin-top:14px;">Calculá una dosis primero</button>
+      <div id="consejo-body"></div>
+    </div>
+  </section>
+
+  <!-- ================= MEZCLA ================= -->
+  <section class="panel" id="panel-mezcla">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Combinar fertilizantes</h2>
+        <p class="hint">Elegí un régimen y, si querés, un fertilizante base que ya tengas. El sistema completa con el resto de tus fertilizantes guardados hasta cubrir lo que falte.</p>
+
+        <div class="field">
+          <label>Régimen</label>
+          <select id="mez-reg"></select>
+        </div>
+        <div class="field">
+          <label>Fertilizante base (opcional)</label>
+          <select id="mez-fert-base"><option value="">— Que el sistema elija todo —</option></select>
+        </div>
+        <div class="row-2 field">
+          <div>
+            <label>Litros a preparar</label>
+            <input type="number" id="mez-litros" step="0.1" placeholder="10">
+          </div>
+          <div>
+            <label>Referencia del base</label>
+            <select id="mez-ref">
+              <option value="N">Nitrógeno (N)</option>
+              <option value="P">Fósforo (P)</option>
+              <option value="K">Potasio (K)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>Máximo de fertilizantes a combinar</label>
+          <input type="number" id="mez-max" min="1" max="8" step="1" value="4">
+        </div>
+
+        <button class="btn block" id="btn-mezcla">Armar combinación</button>
+      </div>
+
+      <div class="card" id="card-mezcla-resultado">
+        <h2>Combinación sugerida</h2>
+        <p class="hint">Gramos de cada fertilizante y cómo queda cada nutriente sumando todos.</p>
+        <div id="mezcla-body">
+          <div class="empty">Completá los datos y presioná «Armar combinación».</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Xilema Ferti — tus datos quedan guardados en este navegador.</span>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn ghost small" id="btn-export">Exportar copia de seguridad</button>
+      <button class="btn ghost small" id="btn-import">Importar copia de seguridad</button>
+      <input type="file" id="input-import" accept="application/json" style="display:none;">
+      <button class="btn ghost small" id="btn-reset-all">Borrar todos mis datos guardados</button>
+    </div>
+  </footer>
+</div>
+<div id="toast" style="position:fixed; bottom:20px; right:20px; background:var(--lima); color:var(--verde-negro); padding:10px 16px; border-radius:8px; font-size:13px; font-weight:600; display:none; box-shadow:var(--sombra);"></div>
+
+<script>
+const P2O5_TO_P = 0.4364;
+const K2O_TO_K = 0.8301;
+const CAO_TO_CA = 0.7147;
+const MGO_TO_MG = 0.6031;
+const SO3_TO_S = 0.4005;
+const MICROS = ['fe','mn','zn','cu','b','mo'];
+const MICRO_LABELS = {fe:'Fe', mn:'Mn', zn:'Zn', cu:'Cu', b:'B', mo:'Mo'};
+const SECUNDARIOS = ['ca','mg','s'];
+const SEC_LABELS = {ca:'Ca', mg:'Mg', s:'S'};
+
+let state = { fertilizantes: [], regimenes: [] };
+let lastCalc = null;
+
+/* ---------------- config IA propia (BYOK) — solo en localStorage, nunca se sincroniza ---------------- */
+const IA_KEY_STORAGE = 'ferti:ia-config-local';
+
+function getIaConfig(){
+  try{
+    const raw = localStorage.getItem(IA_KEY_STORAGE);
+    return raw ? JSON.parse(raw) : null;
+  }catch(e){ return null; }
+}
+function setIaConfig(cfg){
+  try{ localStorage.setItem(IA_KEY_STORAGE, JSON.stringify(cfg)); }catch(e){}
+}
+function clearIaConfig(){
+  try{ localStorage.removeItem(IA_KEY_STORAGE); }catch(e){}
+}
+function refrescarEstadoIa(){
+  const cfg = getIaConfig();
+  const nombres = {anthropic:'Anthropic (Claude)', openai:'OpenAI (GPT)', gemini:'Google (Gemini)'};
+  if(cfg && cfg.key){
+    $('ia-status').textContent = `Configurado: ${nombres[cfg.provider] || cfg.provider} — clave guardada en este navegador.`;
+    $('ia-proveedor').value = cfg.provider;
+    $('ia-modelo').value = cfg.modelo || '';
+  }else{
+    $('ia-status').textContent = 'Sin clave propia configurada — se va a intentar la conexión interna de Claude (solo funciona dentro de claude.ai).';
+  }
+}
+
+const $ = (id) => document.getElementById(id);
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2));
+const num = (v) => { const n = parseFloat(v); return isNaN(n) ? 0 : n; };
+const fmt = (n, d=2) => Number(n).toLocaleString('es-AR', {minimumFractionDigits:0, maximumFractionDigits:d});
+
+/* ---------------- storage helpers ----------------
+   Intenta primero el storage de Claude (cuando la app se ve dentro de claude.ai).
+   Si no existe (archivo abierto suelto en el navegador), usa localStorage como respaldo,
+   para que los datos persistan igual entre cierres de la app. */
+async function storageGet(key){
+  try{
+    if(typeof window.storage !== 'undefined'){
+      const r = await window.storage.get(key, false);
+      if(r) return JSON.parse(r.value);
+    }
+  }catch(e){ /* seguimos al respaldo */ }
+  try{
+    const raw = localStorage.getItem(key);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return null;
+}
+async function storageSet(key, value){
+  try{
+    if(typeof window.storage !== 'undefined'){
+      await window.storage.set(key, JSON.stringify(value), false);
+    }
+  }catch(e){
+    console.error('No se pudo guardar en window.storage', key, e);
+  }
+  try{
+    localStorage.setItem(key, JSON.stringify(value));
+  }catch(e){
+    console.error('No se pudo guardar en localStorage', key, e);
+  }
+}
+async function storageDelete(key){
+  try{ if(typeof window.storage !== 'undefined') await window.storage.delete(key, false); }catch(e){}
+  try{ localStorage.removeItem(key); }catch(e){}
+}
+
+async function loadAll(){
+  const f = await storageGet('ferti:fertilizantes');
+  const r = await storageGet('ferti:regimenes');
+  state.fertilizantes = f || [];
+  state.regimenes = r || [];
+  $('loading-fert').style.display = 'none';
+  $('loading-reg').style.display = 'none';
+  renderFertilizantes();
+  renderRegimenes();
+  fillCalcSelects();
+}
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    $('panel-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ---------------- basis toggle labels (régimen form) ---------------- */
+$('r-basis').addEventListener('change', ()=>{
+  const oxido = $('r-basis').value === 'oxido';
+  $('lbl-r-p').textContent = oxido ? 'P₂O₅ (ppm)' : 'P (ppm)';
+  $('lbl-r-k').textContent = oxido ? 'K₂O (ppm)' : 'K (ppm)';
+});
+
+/* ---------------- basis toggle labels (fertilizante form) ---------------- */
+$('f-basis').addEventListener('change', ()=>{
+  const oxido = $('f-basis').value === 'oxido';
+  $('lbl-f-p').textContent = oxido ? 'P₂O₅ %' : 'P %';
+  $('lbl-f-k').textContent = oxido ? 'K₂O %' : 'K %';
+  $('lbl-f-ca').textContent = oxido ? 'CaO %' : 'Ca %';
+  $('lbl-f-mg').textContent = oxido ? 'MgO %' : 'Mg %';
+  $('lbl-f-s').textContent = oxido ? 'SO₃ %' : 'S %';
+});
+
+/* ---------------- aviso orgánico ---------------- */
+$('f-origen').addEventListener('change', ()=>{
+  $('f-hint-organico').classList.toggle('show', $('f-origen').value === 'organico');
+});
+
+/* ---------------- fertilizantes ---------------- */
+function realFromFert(f){
+  const oxido = (f.basis || 'oxido') === 'oxido';
+  return {
+    N: f.n,
+    P: oxido ? +(f.p2o5 * P2O5_TO_P).toFixed(4) : f.p2o5,
+    K: oxido ? +(f.k2o * K2O_TO_K).toFixed(4) : f.k2o,
+  };
+}
+
+function realSecFromFert(f){
+  const oxido = (f.basis || 'oxido') === 'oxido';
+  const s = f.secundarios || {};
+  return {
+    ca: oxido ? +((s.ca||0) * CAO_TO_CA).toFixed(4) : (s.ca||0),
+    mg: oxido ? +((s.mg||0) * MGO_TO_MG).toFixed(4) : (s.mg||0),
+    s: oxido ? +((s.s||0) * SO3_TO_S).toFixed(4) : (s.s||0),
+  };
+}
+
+$('btn-add-fert').addEventListener('click', async ()=>{
+  const nombre = $('f-nombre').value.trim();
+  if(!nombre){ $('f-nombre').focus(); return; }
+  const fert = {
+    id: uid(),
+    nombre,
+    origen: $('f-origen').value,
+    basis: $('f-basis').value,
+    n: num($('f-n').value),
+    p2o5: num($('f-p2o5').value),
+    k2o: num($('f-k2o').value),
+    secundarios: {},
+    micros: {}
+  };
+  SECUNDARIOS.forEach(s => fert.secundarios[s] = num($('f-' + s).value));
+  MICROS.forEach(m => fert.micros[m] = num($('f-' + m).value));
+
+  state.fertilizantes.push(fert);
+  await storageSet('ferti:fertilizantes', state.fertilizantes);
+  renderFertilizantes();
+  fillCalcSelects();
+
+  ['f-nombre','f-n','f-p2o5','f-k2o',...SECUNDARIOS.map(s=>'f-'+s),...MICROS.map(m=>'f-'+m)].forEach(id => $(id).value = '');
+  $('f-origen').value = 'mineral';
+  $('f-basis').value = 'oxido';
+  $('lbl-f-p').textContent = 'P₂O₅ %';
+  $('lbl-f-k').textContent = 'K₂O %';
+  $('f-hint-organico').classList.remove('show');
+});
+
+function renderFertilizantes(){
+  const cont = $('lista-fert');
+  if(state.fertilizantes.length === 0){
+    cont.innerHTML = '<div class="empty">Todavía no cargaste ningún fertilizante.</div>';
+    return;
+  }
+  cont.innerHTML = state.fertilizantes.map(f=>{
+    const real = realFromFert(f);
+    const oxido = (f.basis || 'oxido') === 'oxido';
+    const origen = f.origen || 'mineral';
+    const secCargados = SECUNDARIOS.filter(s => f.secundarios && f.secundarios[s] > 0);
+    const realSec = realSecFromFert(f);
+    const secLine = secCargados.length
+      ? '<div class="micro-line">Secundarios: ' + secCargados.map(s => '<b>' + SEC_LABELS[s] + '</b> ' + fmt(f.secundarios[s],2) + '% → ' + fmt(realSec[s],2) + '% real').join(' · ') + '</div>'
+      : '';
+    const microsCargados = MICROS.filter(m => f.micros[m] > 0);
+    const microLine = microsCargados.length
+      ? '<div class="micro-line">Micronutrientes: ' + microsCargados.map(m => '<b>' + MICRO_LABELS[m] + '</b> ' + fmt(f.micros[m],3) + '%').join(' · ') + '</div>'
+      : '';
+    return `
+    <div class="label-card">
+      <div class="label-head"><h3>${f.nombre}<span class="badge-origen ${origen}">${origen === 'organico' ? 'Orgánico' : 'Mineral'}</span></h3></div>
+      <div class="label-split">
+        <div class="label-col garantizado">
+          <span class="label-eyebrow">Garantizado</span>
+          <div class="npk-row"><span>N</span><span class="val">${fmt(f.n)}%</span></div>
+          <div class="npk-row"><span>${oxido ? 'P₂O₅' : 'P'}</span><span class="val">${fmt(f.p2o5)}%</span></div>
+          <div class="npk-row"><span>${oxido ? 'K₂O' : 'K'}</span><span class="val">${fmt(f.k2o)}%</span></div>
+        </div>
+        <div class="arrow-mid">→</div>
+        <div class="label-col real">
+          <span class="label-eyebrow">Real (elemental)</span>
+          <div class="npk-row"><span>N</span><span class="val">${fmt(real.N)}%</span></div>
+          <div class="npk-row"><span>P</span><span class="val">${fmt(real.P)}%</span></div>
+          <div class="npk-row"><span>K</span><span class="val">${fmt(real.K)}%</span></div>
+        </div>
+        ${secLine}
+        ${microLine}
+      </div>
+      <div class="label-actions">
+        <button class="btn ghost small" data-del-fert="${f.id}">Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  cont.querySelectorAll('[data-del-fert]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      state.fertilizantes = state.fertilizantes.filter(f => f.id !== btn.dataset.delFert);
+      await storageSet('ferti:fertilizantes', state.fertilizantes);
+      renderFertilizantes();
+      fillCalcSelects();
+    });
+  });
+}
+
+/* ---------------- regimenes ---------------- */
+$('btn-add-reg').addEventListener('click', async ()=>{
+  const nombre = $('r-nombre').value.trim();
+  if(!nombre){ $('r-nombre').focus(); return; }
+  const oxido = $('r-basis').value === 'oxido';
+  const pInput = num($('r-p').value);
+  const kInput = num($('r-k').value);
+
+  const reg = {
+    id: uid(),
+    nombre,
+    target: {
+      N: num($('r-n').value),
+      P: oxido ? +(pInput * P2O5_TO_P).toFixed(3) : pInput,
+      K: oxido ? +(kInput * K2O_TO_K).toFixed(3) : kInput,
+    },
+    secundarios: {},
+    micros: {}
+  };
+  SECUNDARIOS.forEach(s => reg.secundarios[s] = num($('r-' + s).value));
+  MICROS.forEach(m => reg.micros[m] = num($('r-' + m).value));
+
+  state.regimenes.push(reg);
+  await storageSet('ferti:regimenes', state.regimenes);
+  renderRegimenes();
+  fillCalcSelects();
+
+  ['r-nombre','r-n','r-p','r-k',...SECUNDARIOS.map(s=>'r-'+s),...MICROS.map(m=>'r-'+m)].forEach(id => $(id).value = '');
+});
+
+function renderRegimenes(){
+  const cont = $('lista-reg');
+  if(state.regimenes.length === 0){
+    cont.innerHTML = '<div class="empty">Todavía no cargaste ningún régimen.</div>';
+    return;
+  }
+  cont.innerHTML = state.regimenes.map(r=>{
+    const secCargados = SECUNDARIOS.filter(s => r.secundarios && r.secundarios[s] > 0);
+    const secLine = secCargados.length
+      ? '<div class="micro-line">Objetivo secundarios: ' + secCargados.map(s => '<b>' + SEC_LABELS[s] + '</b> ' + fmt(r.secundarios[s],2) + ' ppm').join(' · ') + '</div>'
+      : '';
+    const microsCargados = MICROS.filter(m => r.micros[m] > 0);
+    const microLine = microsCargados.length
+      ? '<div class="micro-line">Objetivo micronutrientes: ' + microsCargados.map(m => '<b>' + MICRO_LABELS[m] + '</b> ' + fmt(r.micros[m],2) + ' ppm').join(' · ') + '</div>'
+      : '';
+    return `
+    <div class="label-card">
+      <div class="label-head"><h3>${r.nombre}</h3></div>
+      <div class="label-split" style="grid-template-columns:1fr;">
+        <div class="label-col real">
+          <span class="label-eyebrow">Objetivo (ppm, elemental)</span>
+          <div class="npk-row"><span>N</span><span class="val">${fmt(r.target.N)}</span></div>
+          <div class="npk-row"><span>P</span><span class="val">${fmt(r.target.P)}</span></div>
+          <div class="npk-row"><span>K</span><span class="val">${fmt(r.target.K)}</span></div>
+        </div>
+        ${secLine}
+        ${microLine}
+      </div>
+      <div class="label-actions">
+        <button class="btn ghost small" data-del-reg="${r.id}">Eliminar</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  cont.querySelectorAll('[data-del-reg]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      state.regimenes = state.regimenes.filter(r => r.id !== btn.dataset.delReg);
+      await storageSet('ferti:regimenes', state.regimenes);
+      renderRegimenes();
+      fillCalcSelects();
+    });
+  });
+}
+
+/* ---------------- calculadora ---------------- */
+function fillCalcSelects(){
+  const selReg = $('c-reg');
+  const selFert = $('c-fert');
+  const opcionesReg = state.regimenes.length
+    ? state.regimenes.map(r => `<option value="${r.id}">${r.nombre}</option>`).join('')
+    : '<option value="">— cargá un régimen primero —</option>';
+  const opcionesFert = state.fertilizantes.length
+    ? state.fertilizantes.map(f => `<option value="${f.id}">${f.nombre}</option>`).join('')
+    : '<option value="">— cargá un fertilizante primero —</option>';
+
+  selReg.innerHTML = opcionesReg;
+  selFert.innerHTML = opcionesFert;
+
+  $('mez-reg').innerHTML = opcionesReg;
+  $('mez-fert-base').innerHTML = '<option value="">— Que el sistema elija todo —</option>' + opcionesFert;
+}
+
+function estadoBadge(objetivo, aportado){
+  if(!objetivo || objetivo <= 0) return {clase:'na', texto:'sin objetivo'};
+  const ratio = aportado / objetivo;
+  if(ratio > 1.10) return {clase:'alto', texto:'excedido'};
+  if(ratio < 0.90) return {clase:'bajo', texto:'insuficiente'};
+  return {clase:'ok', texto:'en rango'};
+}
+
+$('btn-calc').addEventListener('click', ()=>{
+  const regId = $('c-reg').value;
+  const fertId = $('c-fert').value;
+  const litros = num($('c-litros').value);
+  const ref = $('c-ref').value;
+  const body = $('resultado-body');
+
+  const reg = state.regimenes.find(r => r.id === regId);
+  const fert = state.fertilizantes.find(f => f.id === fertId);
+
+  if(!reg || !fert){
+    body.innerHTML = '<div class="msg-warn">Elegí un régimen y un fertilizante válidos.</div>';
+    return;
+  }
+  if(litros <= 0){
+    body.innerHTML = '<div class="msg-warn">Ingresá cuántos litros vas a preparar.</div>';
+    return;
+  }
+
+  const real = realFromFert(fert);
+  const fraccionRef = real[ref] / 100;
+  const targetRef = reg.target[ref];
+
+  if(fraccionRef <= 0){
+    body.innerHTML = `<div class="msg-warn">${fert.nombre} no aporta ${ref} — elegí otro nutriente de referencia.</div>`;
+    return;
+  }
+  if(!targetRef || targetRef <= 0){
+    body.innerHTML = `<div class="msg-warn">El régimen «${reg.nombre}» no tiene un objetivo de ${ref} cargado.</div>`;
+    return;
+  }
+
+  // gramos = ppm_objetivo * litros / (fraccion_elemental * 1000)
+  const gramos = (targetRef * litros) / (fraccionRef * 1000);
+
+  // aporte de cada nutriente con esos gramos
+  const aporte = {
+    N: (gramos * (real.N/100) * 1000) / litros,
+    P: (gramos * (real.P/100) * 1000) / litros,
+    K: (gramos * (real.K/100) * 1000) / litros,
+  };
+  const realSec = realSecFromFert(fert);
+  const aporteSec = {};
+  SECUNDARIOS.forEach(s => {
+    aporteSec[s] = (gramos * ((realSec[s] || 0)/100) * 1000) / litros;
+  });
+  const aporteMicros = {};
+  MICROS.forEach(m => {
+    aporteMicros[m] = (gramos * (fert.micros[m]/100) * 1000) / litros;
+  });
+
+  let filas = '';
+  const datosNutrientes = [];
+  ['N','P','K'].forEach(nut=>{
+    const objetivo = reg.target[nut];
+    const aportado = aporte[nut];
+    const st = estadoBadge(objetivo, aportado);
+    const pct = objetivo > 0 ? Math.min(140, (aportado/objetivo)*100) : 0;
+    datosNutrientes.push({nombre: nut, objetivo, aportado, estado: st.texto});
+    filas += `
+      <tr>
+        <td>${nut}</td>
+        <td>${objetivo ? fmt(objetivo) + ' ppm' : '—'}</td>
+        <td>${fmt(aportado)} ppm
+          <div class="bar-track"><div class="bar-fill ${st.clase==='alto'?'alto':st.clase==='bajo'?'bajo':''}" style="width:${pct}%"></div></div>
+        </td>
+        <td><span class="badge ${st.clase}">${st.texto}</span></td>
+      </tr>`;
+  });
+  SECUNDARIOS.forEach(s=>{
+    const objetivoDef = reg.secundarios ? reg.secundarios[s] : 0;
+    const fertDef = fert.secundarios ? fert.secundarios[s] : 0;
+    if(objetivoDef > 0 || fertDef > 0){
+      const objetivo = objetivoDef;
+      const aportado = aporteSec[s];
+      const st = estadoBadge(objetivo, aportado);
+      const pct = objetivo > 0 ? Math.min(140, (aportado/objetivo)*100) : 0;
+      datosNutrientes.push({nombre: SEC_LABELS[s], objetivo, aportado, estado: st.texto});
+      filas += `
+        <tr>
+          <td>${SEC_LABELS[s]}</td>
+          <td>${objetivo ? fmt(objetivo,2) + ' ppm' : '—'}</td>
+          <td>${fmt(aportado,2)} ppm
+            <div class="bar-track"><div class="bar-fill ${st.clase==='alto'?'alto':st.clase==='bajo'?'bajo':''}" style="width:${pct}%"></div></div>
+          </td>
+          <td><span class="badge ${st.clase}">${st.texto}</span></td>
+        </tr>`;
+    }
+  });
+  MICROS.forEach(m=>{
+    if(reg.micros[m] > 0 || fert.micros[m] > 0){
+      const objetivo = reg.micros[m];
+      const aportado = aporteMicros[m];
+      const st = estadoBadge(objetivo, aportado);
+      const pct = objetivo > 0 ? Math.min(140, (aportado/objetivo)*100) : 0;
+      datosNutrientes.push({nombre: MICRO_LABELS[m], objetivo, aportado, estado: st.texto});
+      filas += `
+        <tr>
+          <td>${MICRO_LABELS[m]}</td>
+          <td>${objetivo ? fmt(objetivo,3) + ' ppm' : '—'}</td>
+          <td>${fmt(aportado,3)} ppm
+            <div class="bar-track"><div class="bar-fill ${st.clase==='alto'?'alto':st.clase==='bajo'?'bajo':''}" style="width:${pct}%"></div></div>
+          </td>
+          <td><span class="badge ${st.clase}">${st.texto}</span></td>
+        </tr>`;
+    }
+  });
+
+  body.innerHTML = `
+    <div class="result-hero">
+      <div class="num">${fmt(gramos)}<small>g de ${fert.nombre}</small></div>
+      <div class="desc">para preparar ${fmt(litros,1)} L, calculado sobre ${ref} como referencia.</div>
+    </div>
+    <table class="table-nut">
+      <thead><tr><th>Nutriente</th><th>Objetivo</th><th>Aportado</th><th>Estado</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+  `;
+
+  lastCalc = {
+    regimenNombre: reg.nombre,
+    fertilizanteNombre: fert.nombre,
+    fertilizanteOrigen: fert.origen === 'organico' ? 'orgánico' : 'mineral',
+    litros,
+    referencia: ref,
+    gramos,
+    nutrientes: datosNutrientes
+  };
+  $('btn-consejo').disabled = false;
+  $('btn-consejo').textContent = 'Pedir consejo';
+  $('consejo-body').innerHTML = '';
+});
+
+/* ---------------- reset ---------------- */
+$('btn-reset-all').addEventListener('click', async ()=>{
+  if(!confirm('¿Borrar todos los fertilizantes y regímenes guardados? Esta acción no se puede deshacer.')) return;
+  state.fertilizantes = [];
+  state.regimenes = [];
+  await storageDelete('ferti:fertilizantes');
+  await storageDelete('ferti:regimenes');
+  renderFertilizantes();
+  renderRegimenes();
+  fillCalcSelects();
+});
+
+/* ---------------- toast ---------------- */
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>{ t.style.display = 'none'; }, 3200);
+}
+
+/* ---------------- exportar / importar copia de seguridad ---------------- */
+$('btn-export').addEventListener('click', ()=>{
+  const payload = {
+    exportado: new Date().toISOString(),
+    fertilizantes: state.fertilizantes,
+    regimenes: state.regimenes
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'xilema-ferti-backup-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+  toast('Copia de seguridad descargada.');
+});
+
+$('btn-import').addEventListener('click', ()=> $('input-import').click());
+
+$('input-import').addEventListener('change', (e)=>{
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async (ev)=>{
+    try{
+      const data = JSON.parse(ev.target.result);
+      const nuevosFert = Array.isArray(data.fertilizantes) ? data.fertilizantes : [];
+      const nuevosReg = Array.isArray(data.regimenes) ? data.regimenes : [];
+      const reemplazar = confirm(
+        `El archivo trae ${nuevosFert.length} fertilizante(s) y ${nuevosReg.length} régimen(es).\n\n` +
+        `Aceptar = reemplazar todo lo guardado actualmente.\n` +
+        `Cancelar = agregar estos a lo que ya tenés (sin borrar nada).`
+      );
+      if(reemplazar){
+        state.fertilizantes = nuevosFert;
+        state.regimenes = nuevosReg;
+      }else{
+        state.fertilizantes = state.fertilizantes.concat(nuevosFert);
+        state.regimenes = state.regimenes.concat(nuevosReg);
+      }
+      await storageSet('ferti:fertilizantes', state.fertilizantes);
+      await storageSet('ferti:regimenes', state.regimenes);
+      renderFertilizantes();
+      renderRegimenes();
+      fillCalcSelects();
+      toast('Copia de seguridad importada correctamente.');
+    }catch(err){
+      alert('El archivo no tiene un formato válido de copia de seguridad de Xilema Ferti.');
+    }
+    $('input-import').value = '';
+  };
+  reader.readAsText(file);
+});
+
+/* ---------------- llamadas a cada proveedor ---------------- */
+async function llamarClaudeInterno(prompt){
+  // Puente sin clave: solo funciona si la app se ve dentro de claude.ai
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-6",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  const data = await response.json();
+  return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+}
+
+async function llamarAnthropicPropio(cfg, prompt){
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": cfg.key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true"
+    },
+    body: JSON.stringify({
+      model: cfg.modelo || "claude-sonnet-5",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  if(!response.ok) throw new Error('Anthropic respondió ' + response.status);
+  const data = await response.json();
+  if(data.error) throw new Error(data.error.message || 'Error de Anthropic');
+  return (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n').trim();
+}
+
+async function llamarOpenAI(cfg, prompt){
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + cfg.key
+    },
+    body: JSON.stringify({
+      model: cfg.modelo || "gpt-4o-mini",
+      max_tokens: 1000,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+  if(!response.ok) throw new Error('OpenAI respondió ' + response.status);
+  const data = await response.json();
+  if(data.error) throw new Error(data.error.message || 'Error de OpenAI');
+  return (data.choices || []).map(c => c.message && c.message.content).filter(Boolean).join('\n').trim();
+}
+
+async function llamarGemini(cfg, prompt){
+  const modelo = cfg.modelo || "gemini-2.5-flash";
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent?key=${encodeURIComponent(cfg.key)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }]
+    })
+  });
+  if(!response.ok) throw new Error('Gemini respondió ' + response.status);
+  const data = await response.json();
+  if(data.error) throw new Error(data.error.message || 'Error de Gemini');
+  const candidato = (data.candidates || [])[0];
+  const partes = candidato && candidato.content && candidato.content.parts ? candidato.content.parts : [];
+  return partes.map(p => p.text).filter(Boolean).join('\n').trim();
+}
+
+async function llamarIA(prompt){
+  const cfg = getIaConfig();
+  if(cfg && cfg.key){
+    if(cfg.provider === 'openai') return await llamarOpenAI(cfg, prompt);
+    if(cfg.provider === 'gemini') return await llamarGemini(cfg, prompt);
+    return await llamarAnthropicPropio(cfg, prompt);
+  }
+  return await llamarClaudeInterno(prompt);
+}
+
+/* ---------------- consejero (IA) ---------------- */
+$('btn-consejo').addEventListener('click', async ()=>{
+  if(!lastCalc) return;
+  const btn = $('btn-consejo');
+  const out = $('consejo-body');
+  btn.disabled = true;
+  out.innerHTML = `<div class="consejo-loading"><span class="dot"></span> Analizando el resultado…</div>`;
+
+  const faltantes = lastCalc.nutrientes.filter(n => n.estado === 'insuficiente');
+  const excedidos = lastCalc.nutrientes.filter(n => n.estado === 'excedido');
+
+  const resumenNutrientes = lastCalc.nutrientes
+    .map(n => `${n.nombre}: objetivo ${n.objetivo ? fmt(n.objetivo,3)+' ppm' : 'sin definir'}, aportado ${fmt(n.aportado,3)} ppm (${n.estado})`)
+    .join('\n');
+
+  const prompt = `Estoy fertirrigando con estos datos (los números ya están calculados, no los recalcules):
+
+Régimen: ${lastCalc.regimenNombre}
+Fertilizante usado: ${lastCalc.fertilizanteNombre} (${lastCalc.fertilizanteOrigen})
+Dosis: ${fmt(lastCalc.gramos)} g en ${fmt(lastCalc.litros,1)} L, calculado sobre ${lastCalc.referencia} como referencia.
+
+Estado de cada nutriente (objetivo vs aportado):
+${resumenNutrientes}
+
+Nutrientes insuficientes: ${faltantes.length ? faltantes.map(n=>n.nombre).join(', ') : 'ninguno'}.
+Nutrientes excedidos: ${excedidos.length ? excedidos.map(n=>n.nombre).join(', ') : 'ninguno'}.
+
+Sos un asesor agronómico para un vivero/huerta en Patagonia argentina (Dina Huapi / Bariloche). Con este único fertilizante quedan nutrientes sin cubrir bien. Recomendame, de forma breve y concreta:
+1. Qué fertilizante(s) complementario(s) conseguir para cubrir SOLO lo que falta (nombrá tipos genéricos y ejemplos comerciales comunes en Argentina, ej: nitrato de calcio, sulfato de magnesio/sal de Epsom, quelato de hierro, etc.).
+2. Si hay algún riesgo de incompatibilidad al mezclar en el mismo tanque (por ejemplo calcio con sulfatos o fosfatos) y cómo evitarlo (tanques A/B, etc.).
+3. Si algún nutriente está excedido, si conviene bajar la dosis o cambiar de fertilizante de referencia.
+
+Respondé en español rioplatense, en 3-5 oraciones o una lista corta, sin rodeos ni disclaimers largos.`;
+
+  try{
+    const texto = await llamarIA(prompt);
+    if(!texto){
+      out.innerHTML = `<div class="consejo-error">No se pudo generar una respuesta. Probá de nuevo en un momento.</div>`;
+    }else{
+      const parrafos = texto.split(/\n+/).filter(l => l.trim()).map(l => `<p>${l}</p>`).join('');
+      out.innerHTML = `<div class="consejo-text">${parrafos}</div>`;
+    }
+  }catch(err){
+    const cfg = getIaConfig();
+    if(cfg && cfg.key){
+      out.innerHTML = `<div class="consejo-error">No se pudo conectar con ${cfg.provider} — revisá que la clave sea válida y tenga saldo/cuota disponible. (${err.message || 'error desconocido'})</div>`;
+    }else{
+      out.innerHTML = `<div class="consejo-error">No se pudo conectar con el asesor. Si estás fuera de claude.ai, configurá tu propia clave arriba para que funcione.</div>`;
+    }
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Volver a pedir consejo';
+  }
+});
+
+$('ia-proveedor').addEventListener('change', ()=>{
+  if($('ia-modelo').value.trim()) return;
+  const sugeridos = {anthropic:'claude-sonnet-5', openai:'gpt-4o-mini', gemini:'gemini-2.5-flash'};
+  $('ia-modelo').placeholder = 'ej: ' + sugeridos[$('ia-proveedor').value];
+});
+
+$('btn-guardar-ia').addEventListener('click', ()=>{
+  const provider = $('ia-proveedor').value;
+  const key = $('ia-key').value.trim();
+  const modelo = $('ia-modelo').value.trim();
+  if(!key){
+    toast('Pegá una clave antes de guardar.');
+    return;
+  }
+  setIaConfig({provider, key, modelo});
+  $('ia-key').value = '';
+  refrescarEstadoIa();
+  toast('Clave guardada en este navegador.');
+});
+
+$('btn-borrar-ia').addEventListener('click', ()=>{
+  clearIaConfig();
+  $('ia-key').value = '';
+  $('ia-modelo').value = '';
+  refrescarEstadoIa();
+  toast('Clave borrada de este navegador.');
+});
+
+refrescarEstadoIa();
+/* ==================================================================
+   MEZCLA: combinar varios fertilizantes guardados para cubrir un régimen
+   ================================================================== */
+const NUTRIENT_LABELS = Object.assign({N:'N', P:'P', K:'K'}, SEC_LABELS, MICRO_LABELS);
+
+function nutrientFractionsForFert(fert){
+  const real = realFromFert(fert);
+  const realSec = realSecFromFert(fert);
+  return Object.assign({N: real.N, P: real.P, K: real.K}, realSec, fert.micros || {});
+}
+
+function nutrientTargetsForReg(reg){
+  return Object.assign({N: reg.target.N, P: reg.target.P, K: reg.target.K}, reg.secundarios || {}, reg.micros || {});
+}
+
+function solveCombo(reg, fertsDisponibles, litros, fertBase, referenciaBase, maxFerts){
+  const targets = nutrientTargetsForReg(reg);
+  const keys = Object.keys(targets).filter(k => targets[k] && targets[k] > 0);
+
+  const aportado = {};
+  keys.forEach(k => aportado[k] = 0);
+
+  const usados = [];
+  const usadosIds = new Set();
+
+  function agregar(fert, gramos, motivo){
+    usados.push({fert, gramos, motivo});
+    usadosIds.add(fert.id);
+    const frac = nutrientFractionsForFert(fert);
+    keys.forEach(k => {
+      aportado[k] += (gramos * ((frac[k] || 0) / 100) * 1000) / litros;
+    });
+  }
+
+  if(fertBase){
+    const fracBase = nutrientFractionsForFert(fertBase);
+    const fraccionRef = (fracBase[referenciaBase] || 0) / 100;
+    const targetRef = targets[referenciaBase];
+    if(fraccionRef > 0 && targetRef > 0){
+      const gramosBase = (targetRef * litros) / (fraccionRef * 1000);
+      agregar(fertBase, gramosBase, `Fertilizante base — referencia ${NUTRIENT_LABELS[referenciaBase]}`);
+    }
+  }
+
+  const sinCobertura = new Set();
+
+  while(usados.length < maxFerts){
+    const deficientes = keys
+      .filter(k => aportado[k] < targets[k] * 0.90)
+      .sort((a, b) => (aportado[a] / targets[a]) - (aportado[b] / targets[b]));
+
+    if(deficientes.length === 0) break;
+
+    let elegido = null;
+    let nutrienteResuelto = null;
+
+    for(const nut of deficientes){
+      const candidatos = fertsDisponibles.filter(f => !usadosIds.has(f.id));
+      let mejorCandidato = null, mejorScore = -Infinity;
+      for(const f of candidatos){
+        const frac = nutrientFractionsForFert(f);
+        if(!frac[nut] || frac[nut] <= 0) continue;
+        let penalizacion = 0;
+        keys.forEach(k => {
+          if(k === nut) return;
+          const yaOk = aportado[k] >= targets[k] * 0.90;
+          if(yaOk && frac[k] > 0) penalizacion += (frac[k] / 100);
+        });
+        const score = (frac[nut] / 100) - penalizacion * 0.5;
+        if(score > mejorScore){ mejorScore = score; mejorCandidato = f; }
+      }
+      if(mejorCandidato){ elegido = mejorCandidato; nutrienteResuelto = nut; break; }
+    }
+
+    if(!elegido){
+      deficientes.forEach(n => sinCobertura.add(n));
+      break;
+    }
+
+    const frac = nutrientFractionsForFert(elegido);
+    const restante = targets[nutrienteResuelto] - aportado[nutrienteResuelto];
+    const gramos = (restante * litros) / ((frac[nutrienteResuelto] / 100) * 1000);
+    if(!isFinite(gramos) || gramos <= 0) break;
+    agregar(elegido, gramos, `Sumado para cubrir ${NUTRIENT_LABELS[nutrienteResuelto]}`);
+  }
+
+  return {usados, aportado, targets, keys, sinCobertura: Array.from(sinCobertura)};
+}
+
+function renderMezcla(resultado, litros){
+  const body = $('mezcla-body');
+  const {usados, aportado, targets, keys, sinCobertura} = resultado;
+
+  if(usados.length === 0){
+    body.innerHTML = '<div class="msg-warn">No se pudo armar ninguna combinación — revisá que el régimen tenga objetivos cargados y que tengas fertilizantes guardados.</div>';
+    return;
+  }
+
+  const itemsHtml = usados.map(u => `
+    <div class="combo-item">
+      <div>
+        <div class="nombre">${u.fert.nombre}</div>
+        <div class="motivo">${u.motivo}</div>
+      </div>
+      <div class="gramos">${fmt(u.gramos)}<small>g</small></div>
+    </div>
+  `).join('');
+
+  let filas = '';
+  keys.forEach(k => {
+    const objetivo = targets[k];
+    const ap = aportado[k];
+    const st = estadoBadge(objetivo, ap);
+    const pct = objetivo > 0 ? Math.min(140, (ap / objetivo) * 100) : 0;
+    filas += `
+      <tr>
+        <td>${NUTRIENT_LABELS[k]}</td>
+        <td>${fmt(objetivo, 3)} ppm</td>
+        <td>${fmt(ap, 3)} ppm
+          <div class="bar-track"><div class="bar-fill ${st.clase==='alto'?'alto':st.clase==='bajo'?'bajo':''}" style="width:${pct}%"></div></div>
+        </td>
+        <td><span class="badge ${st.clase}">${st.texto}</span></td>
+      </tr>`;
+  });
+
+  let avisoSinCobertura = '';
+  if(sinCobertura.length){
+    const nombres = sinCobertura.map(k => NUTRIENT_LABELS[k]).join(', ');
+    avisoSinCobertura = `
+      <div class="msg-warn">
+        No encontramos en tus fertilizantes guardados algo que aporte: <b>${nombres}</b>. Vas a necesitar conseguir algo aparte para cubrir eso.
+        <div style="margin-top:10px;">
+          <button class="btn ghost small" id="btn-mezcla-consejo">Pedir consejo para lo que falta</button>
+        </div>
+        <div id="mezcla-consejo-body"></div>
+      </div>`;
+  }
+
+  body.innerHTML = `
+    <div style="margin-bottom:18px;">${itemsHtml}</div>
+    <table class="table-nut">
+      <thead><tr><th>Nutriente</th><th>Objetivo</th><th>Combinado</th><th>Estado</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+    ${avisoSinCobertura}
+  `;
+
+  if(sinCobertura.length){
+    $('btn-mezcla-consejo').addEventListener('click', async () => {
+      const btn = $('btn-mezcla-consejo');
+      const out = $('mezcla-consejo-body');
+      btn.disabled = true;
+      out.innerHTML = `<div class="consejo-loading"><span class="dot"></span> Buscando opciones…</div>`;
+      const nombres = sinCobertura.map(k => NUTRIENT_LABELS[k]).join(', ');
+      const prompt = `Estoy armando una fertirriego combinando varios fertilizantes para un régimen, y me quedaron sin cubrir estos nutrientes: ${nombres}.
+
+Ya tengo cubiertos con otros productos el resto de los nutrientes (N, P, K y demás según corresponda), así que necesito específicamente algo que aporte SOLO ${nombres} sin duplicar lo que ya está cubierto.
+
+Sos un asesor agronómico para un vivero/huerta en Patagonia argentina (Dina Huapi / Bariloche). Recomendame en 2-4 oraciones qué producto comercial conseguir para cubrir ${nombres} (ejemplos comunes en Argentina), y si hay que tener cuidado de no mezclarlo con calcio o sulfatos en el mismo tanque. Español rioplatense, directo, sin rodeos.`;
+      try{
+        const texto = await llamarIA(prompt);
+        out.innerHTML = texto
+          ? `<div class="consejo-text">${texto.split(/\n+/).filter(l=>l.trim()).map(l=>`<p>${l}</p>`).join('')}</div>`
+          : `<div class="consejo-error">No se pudo generar una respuesta.</div>`;
+      }catch(err){
+        const cfg = getIaConfig();
+        out.innerHTML = cfg && cfg.key
+          ? `<div class="consejo-error">No se pudo conectar con ${cfg.provider}. (${err.message || 'error'})</div>`
+          : `<div class="consejo-error">No se pudo conectar. Si estás fuera de claude.ai, configurá tu propia clave en la pestaña Calculadora.</div>`;
+      }finally{
+        btn.disabled = false;
+      }
+    });
+  }
+}
+
+$('btn-mezcla').addEventListener('click', () => {
+  const reg = state.regimenes.find(r => r.id === $('mez-reg').value);
+  const fertBase = state.fertilizantes.find(f => f.id === $('mez-fert-base').value) || null;
+  const litros = num($('mez-litros').value);
+  const referenciaBase = $('mez-ref').value;
+  const maxFerts = Math.max(1, num($('mez-max').value) || 4);
+  const body = $('mezcla-body');
+
+  if(!reg){
+    body.innerHTML = '<div class="msg-warn">Elegí un régimen válido.</div>';
+    return;
+  }
+  if(litros <= 0){
+    body.innerHTML = '<div class="msg-warn">Ingresá cuántos litros vas a preparar.</div>';
+    return;
+  }
+  if(state.fertilizantes.length === 0){
+    body.innerHTML = '<div class="msg-warn">Todavía no tenés fertilizantes guardados para combinar.</div>';
+    return;
+  }
+
+  const resultado = solveCombo(reg, state.fertilizantes, litros, fertBase, referenciaBase, maxFerts);
+  renderMezcla(resultado, litros);
+});
+
+/* ---------------- PWA: instalar en el celular ---------------- */
+(function(){
+  const banner = $('install-banner');
+  const btnInstalar = $('btn-instalar');
+  const btnInstalarIos = $('btn-instalar-ios');
+  const btnCerrar = $('btn-cerrar-banner');
+  const pasosIos = $('install-steps-ios');
+
+  const yaCerrado = () => { try{ return localStorage.getItem('ferti:banner-cerrado') === '1'; }catch(e){ return false; } };
+  const cerrarBanner = () => {
+    banner.classList.remove('show');
+    try{ localStorage.setItem('ferti:banner-cerrado', '1'); }catch(e){}
+  };
+
+  const esStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if(!esStandalone && !yaCerrado()){
+    banner.classList.add('show');
+    if(esIOS){
+      btnInstalarIos.style.display = 'inline-block';
+    }
+  }
+
+  let deferredPrompt = null;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if(!esStandalone && !yaCerrado()){
+      btnInstalar.style.display = 'inline-block';
+    }
+  });
+
+  btnInstalar.addEventListener('click', async () => {
+    if(!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    cerrarBanner();
+  });
+
+  btnInstalarIos.addEventListener('click', () => {
+    pasosIos.classList.toggle('show');
+  });
+
+  btnCerrar.addEventListener('click', cerrarBanner);
+
+  window.addEventListener('appinstalled', cerrarBanner);
+})();
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+loadAll();
+</script>
+</body>
+</html>
