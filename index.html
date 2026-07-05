@@ -582,6 +582,7 @@ footer.foot{
     <button class="tab-btn" data-tab="reg">Regímenes</button>
     <button class="tab-btn" data-tab="calc">Calculadora</button>
     <button class="tab-btn" data-tab="mezcla">Mezcla</button>
+    <button class="tab-btn" data-tab="suelo">Suelo</button>
   </nav>
 
   <!-- ================= FERTILIZANTES ================= -->
@@ -863,6 +864,121 @@ footer.foot{
     </div>
   </section>
 
+  <!-- ================= SUELO (aplicación directa) ================= -->
+  <section class="panel" id="panel-suelo">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Nuevo régimen de suelo</h2>
+        <p class="hint">Para cultivos que NO se fertirriegan (van al suelo, como raíces y tubérculos): el objetivo se expresa en gramos por m² para todo el ciclo, no en ppm.</p>
+
+        <div class="field">
+          <label>Especie / ciclo</label>
+          <input type="text" id="s-nombre" placeholder="Ej: Zanahoria · ciclo completo">
+        </div>
+
+        <div class="toggle-line">
+          Los valores de P y K que voy a cargar están en:
+          <select id="s-basis">
+            <option value="oxido">Óxido (P₂O₅ / K₂O)</option>
+            <option value="elemental">Elemental (P / K puro)</option>
+          </select>
+        </div>
+
+        <div class="row-3 field">
+          <div>
+            <label>N total (g/m²)</label>
+            <input type="number" id="s-n" step="0.1" placeholder="19">
+          </div>
+          <div>
+            <label id="lbl-s-p">P₂O₅ (g/m²)</label>
+            <input type="number" id="s-p" step="0.1" placeholder="7.75">
+          </div>
+          <div>
+            <label id="lbl-s-k">K₂O (g/m²)</label>
+            <input type="number" id="s-k" step="0.1" placeholder="37.5">
+          </div>
+        </div>
+
+        <div class="field">
+          <label>N° de aplicaciones para fraccionar el N</label>
+          <input type="number" id="s-num-aplicaciones" min="1" step="1" placeholder="4">
+        </div>
+
+        <details open>
+          <summary>Secundarios — Ca, Mg, S (opcional, g/m², según base de arriba)</summary>
+          <div class="row-3 field" style="margin-top:10px;">
+            <div><label id="lbl-s-ca">Ca (g/m²)</label><input type="number" id="s-ca" step="0.1" placeholder="0"></div>
+            <div><label id="lbl-s-mg">Mg (g/m²)</label><input type="number" id="s-mg" step="0.1" placeholder="0"></div>
+            <div><label id="lbl-s-s">S (g/m²)</label><input type="number" id="s-s" step="0.1" placeholder="0"></div>
+          </div>
+        </details>
+
+        <div class="field">
+          <label>Notas de aplicación (opcional)</label>
+          <input type="text" id="s-notas" placeholder="Ej: P y K de base al plantar; N fraccionado durante el ciclo">
+        </div>
+
+        <button class="btn block" id="btn-add-suelo">Guardar régimen de suelo</button>
+      </div>
+
+      <div class="card">
+        <h2>Guardados</h2>
+        <div id="loading-suelo" class="loading-line">Cargando regímenes de suelo…</div>
+        <div id="lista-suelo"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:24px;">
+      <h2>Calculadora de aplicación al suelo</h2>
+      <p class="hint">Elegí si estás haciendo la dosis de base (P y K, todo junto) o una aplicación de nitrógeno fraccionada.</p>
+
+      <div class="row-2 field">
+        <div>
+          <label>Régimen de suelo</label>
+          <select id="su-reg"></select>
+        </div>
+        <div>
+          <label>Fertilizante</label>
+          <select id="su-fert"></select>
+        </div>
+      </div>
+
+      <div class="row-2 field">
+        <div>
+          <label>Área a fertilizar (m²)</label>
+          <input type="number" id="su-area" step="0.1" placeholder="10">
+        </div>
+        <div>
+          <label>Tipo de aplicación</label>
+          <select id="su-modo">
+            <option value="base">Dosis de base (P y K)</option>
+            <option value="nitrogeno">Nitrógeno fraccionado</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2 field" id="su-wrap-referencia">
+        <div>
+          <label>Nutriente de referencia (base)</label>
+          <select id="su-ref">
+            <option value="P">Fósforo (P)</option>
+            <option value="K">Potasio (K)</option>
+          </select>
+        </div>
+        <div>
+          <label>N° de aplicaciones (si es nitrógeno)</label>
+          <input type="number" id="su-num-aplicaciones" min="1" step="1" placeholder="usa el del régimen">
+        </div>
+      </div>
+
+      <button class="btn block" id="btn-calc-suelo">Calcular dosis</button>
+
+      <div id="suelo-resultado-body" style="margin-top:18px;">
+        <div class="empty">Completá los datos y presioná «Calcular dosis».</div>
+      </div>
+    </div>
+  </section>
+
   <footer class="foot">
     <span>Xilema Ferti — tus datos quedan guardados en este navegador.</span>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -886,7 +1002,7 @@ const MICRO_LABELS = {fe:'Fe', mn:'Mn', zn:'Zn', cu:'Cu', b:'B', mo:'Mo'};
 const SECUNDARIOS = ['ca','mg','s'];
 const SEC_LABELS = {ca:'Ca', mg:'Mg', s:'S'};
 
-let state = { fertilizantes: [], regimenes: [] };
+let state = { fertilizantes: [], regimenes: [], regimenesSuelo: [] };
 let lastCalc = null;
 
 /* ---------------- config IA propia (BYOK) — solo en localStorage, nunca se sincroniza ---------------- */
@@ -960,12 +1076,16 @@ async function storageDelete(key){
 async function loadAll(){
   const f = await storageGet('ferti:fertilizantes');
   const r = await storageGet('ferti:regimenes');
+  const s = await storageGet('ferti:regimenes-suelo');
   state.fertilizantes = f || [];
   state.regimenes = r || [];
+  state.regimenesSuelo = s || [];
   $('loading-fert').style.display = 'none';
   $('loading-reg').style.display = 'none';
+  $('loading-suelo').style.display = 'none';
   renderFertilizantes();
   renderRegimenes();
+  renderRegimenesSuelo();
   fillCalcSelects();
 }
 
@@ -999,6 +1119,16 @@ $('f-basis').addEventListener('change', ()=>{
 /* ---------------- aviso orgánico ---------------- */
 $('f-origen').addEventListener('change', ()=>{
   $('f-hint-organico').classList.toggle('show', $('f-origen').value === 'organico');
+});
+
+/* ---------------- basis toggle labels (régimen de suelo) ---------------- */
+$('s-basis').addEventListener('change', ()=>{
+  const oxido = $('s-basis').value === 'oxido';
+  $('lbl-s-p').textContent = oxido ? 'P₂O₅ (g/m²)' : 'P (g/m²)';
+  $('lbl-s-k').textContent = oxido ? 'K₂O (g/m²)' : 'K (g/m²)';
+  $('lbl-s-ca').textContent = oxido ? 'CaO (g/m²)' : 'Ca (g/m²)';
+  $('lbl-s-mg').textContent = oxido ? 'MgO (g/m²)' : 'Mg (g/m²)';
+  $('lbl-s-s').textContent = oxido ? 'SO₃ (g/m²)' : 'S (g/m²)';
 });
 
 /* ---------------- fertilizantes ---------------- */
@@ -1180,6 +1310,78 @@ function renderRegimenes(){
   });
 }
 
+/* ---------------- régimen de suelo ---------------- */
+$('btn-add-suelo').addEventListener('click', async ()=>{
+  const nombre = $('s-nombre').value.trim();
+  if(!nombre){ $('s-nombre').focus(); return; }
+  const oxido = $('s-basis').value === 'oxido';
+  const pInput = num($('s-p').value);
+  const kInput = num($('s-k').value);
+  const caInput = num($('s-ca').value);
+  const mgInput = num($('s-mg').value);
+  const sInput = num($('s-s').value);
+
+  const regSuelo = {
+    id: uid(),
+    nombre,
+    target: {
+      N: num($('s-n').value),
+      P: oxido ? +(pInput * P2O5_TO_P).toFixed(3) : pInput,
+      K: oxido ? +(kInput * K2O_TO_K).toFixed(3) : kInput,
+    },
+    secundarios: {
+      ca: oxido ? +(caInput * CAO_TO_CA).toFixed(3) : caInput,
+      mg: oxido ? +(mgInput * MGO_TO_MG).toFixed(3) : mgInput,
+      s: oxido ? +(sInput * SO3_TO_S).toFixed(3) : sInput,
+    },
+    numAplicacionesN: Math.max(1, num($('s-num-aplicaciones').value) || 1),
+    notas: $('s-notas').value.trim()
+  };
+
+  state.regimenesSuelo.push(regSuelo);
+  await storageSet('ferti:regimenes-suelo', state.regimenesSuelo);
+  renderRegimenesSuelo();
+  fillCalcSelects();
+
+  ['s-nombre','s-n','s-p','s-k','s-num-aplicaciones','s-ca','s-mg','s-s','s-notas'].forEach(id => $(id).value = '');
+});
+
+function renderRegimenesSuelo(){
+  const cont = $('lista-suelo');
+  if(state.regimenesSuelo.length === 0){
+    cont.innerHTML = '<div class="empty">Todavía no cargaste ningún régimen de suelo.</div>';
+    return;
+  }
+  cont.innerHTML = state.regimenesSuelo.map(r => `
+    <div class="label-card">
+      <div class="label-head"><h3>${r.nombre}</h3></div>
+      <div class="label-split" style="grid-template-columns:1fr;">
+        <div class="label-col real">
+          <span class="label-eyebrow">Objetivo total del ciclo (g/m², elemental)</span>
+          <div class="npk-row"><span>N</span><span class="val">${fmt(r.target.N)} — en ${r.numAplicacionesN} aplicaciones</span></div>
+          <div class="npk-row"><span>P</span><span class="val">${fmt(r.target.P)}</span></div>
+          <div class="npk-row"><span>K</span><span class="val">${fmt(r.target.K)}</span></div>
+          ${(r.secundarios && (r.secundarios.ca||r.secundarios.mg||r.secundarios.s)) ? `
+          <div class="npk-row"><span>Ca / Mg / S</span><span class="val">${fmt(r.secundarios.ca||0)} / ${fmt(r.secundarios.mg||0)} / ${fmt(r.secundarios.s||0)}</span></div>` : ''}
+        </div>
+        ${r.notas ? `<div class="micro-line">${r.notas}</div>` : ''}
+      </div>
+      <div class="label-actions">
+        <button class="btn ghost small" data-del-suelo="${r.id}">Eliminar</button>
+      </div>
+    </div>
+  `).join('');
+
+  cont.querySelectorAll('[data-del-suelo]').forEach(btn=>{
+    btn.addEventListener('click', async ()=>{
+      state.regimenesSuelo = state.regimenesSuelo.filter(r => r.id !== btn.dataset.delSuelo);
+      await storageSet('ferti:regimenes-suelo', state.regimenesSuelo);
+      renderRegimenesSuelo();
+      fillCalcSelects();
+    });
+  });
+}
+
 /* ---------------- calculadora ---------------- */
 function fillCalcSelects(){
   const selReg = $('c-reg');
@@ -1196,6 +1398,12 @@ function fillCalcSelects(){
 
   $('mez-reg').innerHTML = opcionesReg;
   $('mez-fert-base').innerHTML = '<option value="">— Que el sistema elija todo —</option>' + opcionesFert;
+
+  const opcionesRegSuelo = state.regimenesSuelo.length
+    ? state.regimenesSuelo.map(r => `<option value="${r.id}">${r.nombre}</option>`).join('')
+    : '<option value="">— cargá un régimen de suelo primero —</option>';
+  $('su-reg').innerHTML = opcionesRegSuelo;
+  $('su-fert').innerHTML = opcionesFert;
 }
 
 function estadoBadge(objetivo, aportado){
@@ -1365,7 +1573,8 @@ $('btn-export').addEventListener('click', ()=>{
   const payload = {
     exportado: new Date().toISOString(),
     fertilizantes: state.fertilizantes,
-    regimenes: state.regimenes
+    regimenes: state.regimenes,
+    regimenesSuelo: state.regimenesSuelo
   };
   const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
@@ -1390,22 +1599,27 @@ $('input-import').addEventListener('change', (e)=>{
       const data = JSON.parse(ev.target.result);
       const nuevosFert = Array.isArray(data.fertilizantes) ? data.fertilizantes : [];
       const nuevosReg = Array.isArray(data.regimenes) ? data.regimenes : [];
+      const nuevosRegSuelo = Array.isArray(data.regimenesSuelo) ? data.regimenesSuelo : [];
       const reemplazar = confirm(
-        `El archivo trae ${nuevosFert.length} fertilizante(s) y ${nuevosReg.length} régimen(es).\n\n` +
+        `El archivo trae ${nuevosFert.length} fertilizante(s), ${nuevosReg.length} régimen(es) y ${nuevosRegSuelo.length} régimen(es) de suelo.\n\n` +
         `Aceptar = reemplazar todo lo guardado actualmente.\n` +
         `Cancelar = agregar estos a lo que ya tenés (sin borrar nada).`
       );
       if(reemplazar){
         state.fertilizantes = nuevosFert;
         state.regimenes = nuevosReg;
+        state.regimenesSuelo = nuevosRegSuelo;
       }else{
         state.fertilizantes = state.fertilizantes.concat(nuevosFert);
         state.regimenes = state.regimenes.concat(nuevosReg);
+        state.regimenesSuelo = state.regimenesSuelo.concat(nuevosRegSuelo);
       }
       await storageSet('ferti:fertilizantes', state.fertilizantes);
       await storageSet('ferti:regimenes', state.regimenes);
+      await storageSet('ferti:regimenes-suelo', state.regimenesSuelo);
       renderFertilizantes();
       renderRegimenes();
+      renderRegimenesSuelo();
       fillCalcSelects();
       toast('Copia de seguridad importada correctamente.');
     }catch(err){
@@ -1782,6 +1996,111 @@ $('btn-mezcla').addEventListener('click', () => {
 
   const resultado = solveCombo(reg, state.fertilizantes, litros, fertBase, referenciaBase, maxFerts);
   renderMezcla(resultado, litros);
+});
+
+/* ==================================================================
+   SUELO: aplicación directa (gramos por m², sin fertirriego)
+   ================================================================== */
+$('su-modo').addEventListener('change', ()=>{
+  const esBase = $('su-modo').value === 'base';
+  $('su-ref').disabled = !esBase;
+  $('su-num-aplicaciones').disabled = esBase;
+});
+
+function renderSuelo(datos){
+  const body = $('suelo-resultado-body');
+  const {gramos, referencia, aporte, targets, keys, notas, numAplicaciones, modo} = datos;
+
+  let filas = '';
+  keys.forEach(k => {
+    const objetivo = targets[k];
+    const ap = aporte[k];
+    const st = estadoBadge(objetivo, ap);
+    const pct = objetivo > 0 ? Math.min(140, (ap / objetivo) * 100) : 0;
+    filas += `
+      <tr>
+        <td>${NUTRIENT_LABELS[k]}</td>
+        <td>${objetivo ? fmt(objetivo, 3) + ' g/m²' : '—'}</td>
+        <td>${fmt(ap, 3)} g/m²
+          <div class="bar-track"><div class="bar-fill ${st.clase==='alto'?'alto':st.clase==='bajo'?'bajo':''}" style="width:${pct}%"></div></div>
+        </td>
+        <td><span class="badge ${st.clase}">${st.texto}</span></td>
+      </tr>`;
+  });
+
+  const encabezado = modo === 'base'
+    ? `Dosis de base — referencia ${NUTRIENT_LABELS[referencia]}`
+    : `Nitrógeno fraccionado — aplicación 1 de ${numAplicaciones}`;
+
+  body.innerHTML = `
+    <div class="result-hero">
+      <div class="num">${fmt(gramos)}<small>g de fertilizante</small></div>
+      <div class="desc">${encabezado}, para toda el área elegida.</div>
+    </div>
+    <table class="table-nut">
+      <thead><tr><th>Nutriente</th><th>Objetivo (ciclo)</th><th>Esta dosis</th><th>Estado</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+    ${notas ? `<div class="msg-warn" style="margin-top:14px; background:rgba(185,222,81,0.08); border-color:rgba(185,222,81,0.35); color:var(--texto);"><b style="color:var(--lima);">Notas del régimen:</b> ${notas}</div>` : ''}
+    <p class="hint" style="margin-top:14px;">La columna "Objetivo (ciclo)" es la necesidad total de toda la temporada — no se descuenta sola entre una aplicación y otra. Si ya aplicaste una dosis antes, tenelo en cuenta al mirar el semáforo.</p>
+  `;
+}
+
+$('btn-calc-suelo').addEventListener('click', () => {
+  const regSuelo = state.regimenesSuelo.find(r => r.id === $('su-reg').value);
+  const fert = state.fertilizantes.find(f => f.id === $('su-fert').value);
+  const area = num($('su-area').value);
+  const modo = $('su-modo').value;
+  const body = $('suelo-resultado-body');
+
+  if(!regSuelo || !fert){
+    body.innerHTML = '<div class="msg-warn">Elegí un régimen de suelo y un fertilizante válidos.</div>';
+    return;
+  }
+  if(area <= 0){
+    body.innerHTML = '<div class="msg-warn">Ingresá el área a fertilizar en m².</div>';
+    return;
+  }
+
+  const frac = nutrientFractionsForFert(fert);
+  const targets = Object.assign({N: regSuelo.target.N, P: regSuelo.target.P, K: regSuelo.target.K}, regSuelo.secundarios || {});
+  const keys = Object.keys(targets).filter(k => targets[k] && targets[k] > 0);
+
+  let referencia, targetPorAplicacion, numAplicaciones = 1;
+
+  if(modo === 'base'){
+    referencia = $('su-ref').value;
+    targetPorAplicacion = targets[referencia];
+  } else {
+    referencia = 'N';
+    numAplicaciones = Math.max(1, num($('su-num-aplicaciones').value) || regSuelo.numAplicacionesN || 1);
+    targetPorAplicacion = targets['N'] / numAplicaciones;
+  }
+
+  const fraccionRef = (frac[referencia] || 0) / 100;
+  if(fraccionRef <= 0){
+    body.innerHTML = `<div class="msg-warn">${fert.nombre} no aporta ${NUTRIENT_LABELS[referencia]} — elegí otro fertilizante o referencia.</div>`;
+    return;
+  }
+  if(!targetPorAplicacion || targetPorAplicacion <= 0){
+    body.innerHTML = `<div class="msg-warn">El régimen «${regSuelo.nombre}» no tiene ese objetivo cargado.</div>`;
+    return;
+  }
+
+  const gramos = (targetPorAplicacion * area) / fraccionRef;
+
+  const aporte = {};
+  keys.forEach(k => {
+    aporte[k] = (gramos * ((frac[k] || 0) / 100)) / area;
+  });
+  // Para nitrógeno fraccionado, comparamos contra la porción por aplicación, no el total del ciclo
+  const targetsComparacion = Object.assign({}, targets);
+  if(modo === 'nitrogeno') targetsComparacion.N = targetPorAplicacion;
+
+  renderSuelo({
+    gramos, referencia, aporte, targets: targetsComparacion, keys, notas: regSuelo.notas,
+    numAplicaciones, modo
+  });
 });
 
 /* ---------------- PWA: instalar en el celular ---------------- */
