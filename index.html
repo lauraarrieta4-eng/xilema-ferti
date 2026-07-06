@@ -979,6 +979,14 @@ footer.foot{
     </div>
   </section>
 
+  <div class="install-banner" id="recordatorio-backup" style="margin-top:24px;">
+    <div class="txt">💾 <b>Hace un tiempo que no exportás una copia.</b> El navegador del celu a veces borra datos guardados solo — exportá por las dudas.</div>
+    <div class="acciones">
+      <button class="btn small" id="btn-export-desde-recordatorio">Exportar ahora</button>
+      <button class="btn ghost small" id="btn-cerrar-recordatorio">Ahora no</button>
+    </div>
+  </div>
+
   <footer class="foot">
     <span>Xilema Ferti — tus datos quedan guardados en este navegador.</span>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -1071,6 +1079,19 @@ async function storageSet(key, value){
 async function storageDelete(key){
   try{ if(typeof window.storage !== 'undefined') await window.storage.delete(key, false); }catch(e){}
   try{ localStorage.removeItem(key); }catch(e){}
+}
+
+/* Pedirle al navegador que no borre los datos guardados en limpiezas automáticas
+   (Android a veces libera storage de sitios poco usados; esto reduce ese riesgo). */
+async function pedirStoragePersistente(){
+  try{
+    if(navigator.storage && navigator.storage.persist){
+      const yaEsPersistente = await navigator.storage.persisted();
+      if(!yaEsPersistente){
+        await navigator.storage.persist();
+      }
+    }
+  }catch(e){ /* si el navegador no lo soporta, seguimos igual con localStorage normal */ }
 }
 
 async function loadAll(){
@@ -1585,6 +1606,8 @@ $('btn-export').addEventListener('click', ()=>{
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  try{ localStorage.setItem('ferti:ultimo-backup', Date.now().toString()); }catch(e){}
+  $('recordatorio-backup').classList.remove('show');
   toast('Copia de seguridad descargada.');
 });
 
@@ -1796,7 +1819,31 @@ $('btn-borrar-ia').addEventListener('click', ()=>{
   toast('Clave borrada de este navegador.');
 });
 
+pedirStoragePersistente();
 refrescarEstadoIa();
+
+/* ---------------- recordatorio de backup ---------------- */
+(function(){
+  const TRES_DIAS_MS = 3 * 24 * 60 * 60 * 1000;
+  function evaluarRecordatorio(){
+    const hayDatos = state.fertilizantes.length > 0 || state.regimenes.length > 0 || state.regimenesSuelo.length > 0;
+    if(!hayDatos) return;
+    let ultimo = 0;
+    try{ ultimo = parseInt(localStorage.getItem('ferti:ultimo-backup') || '0', 10); }catch(e){}
+    if(Date.now() - ultimo > TRES_DIAS_MS){
+      $('recordatorio-backup').classList.add('show');
+    }
+  }
+  // esperar a que loadAll() haya cargado los datos antes de evaluar
+  setTimeout(evaluarRecordatorio, 300);
+
+  $('btn-export-desde-recordatorio').addEventListener('click', () => $('btn-export').click());
+  $('btn-cerrar-recordatorio').addEventListener('click', () => {
+    $('recordatorio-backup').classList.remove('show');
+    try{ localStorage.setItem('ferti:ultimo-backup', Date.now().toString()); }catch(e){}
+  });
+})();
+
 /* ==================================================================
    MEZCLA: combinar varios fertilizantes guardados para cubrir un régimen
    ================================================================== */
